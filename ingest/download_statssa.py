@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import logging
+import shutil
 import zipfile
 from datetime import date
 from pathlib import Path
@@ -51,9 +52,8 @@ def main() -> None:
     for kind in ("Excel", "Ascii"):
         ym, content = download(kind)
         target = RAW / kind.lower()
-        target.mkdir(exist_ok=True)
-        for old in target.iterdir():
-            old.unlink()
+        shutil.rmtree(target, ignore_errors=True)  # replace the previous release completely
+        target.mkdir(parents=True)
         with zipfile.ZipFile(io.BytesIO(content)) as zf:
             for member in zf.namelist():
                 log.info("%s contains %s (%s bytes)", kind, member, zf.getinfo(member).file_size)
