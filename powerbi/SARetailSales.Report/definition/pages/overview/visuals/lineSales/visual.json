@@ -1,0 +1,92 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "lineSales",
+  "position": {
+    "x": 20,
+    "y": 412,
+    "z": 8000,
+    "width": 1240,
+    "height": 288,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_month"
+                    }
+                  },
+                  "Property": "month_label"
+                }
+              },
+              "queryRef": "dim_month.month_label",
+              "nativeQueryRef": "month_label"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_retail_sales_monthly"
+                    }
+                  },
+                  "Property": "Real Sales Actual R bn"
+                }
+              },
+              "queryRef": "fct_retail_sales_monthly.Real Sales Actual R bn",
+              "nativeQueryRef": "Real Sales Actual R bn"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_retail_sales_monthly"
+                    }
+                  },
+                  "Property": "Real Sales SA R bn"
+                }
+              },
+              "queryRef": "fct_retail_sales_monthly.Real Sales SA R bn",
+              "nativeQueryRef": "Real Sales SA R bn"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Sales at constant prices, R billion: actual vs seasonally adjusted'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

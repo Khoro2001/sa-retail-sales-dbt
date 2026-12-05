@@ -1,0 +1,120 @@
+table mart_retail_latest_kpis
+	lineageTag: eabba6f9-ce61-5d32-af41-2739241243c4
+
+	measure 'Latest Sales R bn' = CALCULATE ( DIVIDE ( SUM ( mart_retail_latest_kpis[sales_current_rm] ), 1000 ), dim_retailer_type[retailer_type_code] = "TOTAL" )
+		formatString: 0.0
+		lineageTag: 710b75cc-9442-5642-8200-06d129df189f
+
+	measure 'Latest Real Growth' = CALCULATE ( AVERAGE ( mart_retail_latest_kpis[real_growth_yoy_pct] ), dim_retailer_type[retailer_type_code] = "TOTAL" )
+		formatString: 0.0
+		lineageTag: 7c1ac98d-8ed7-5557-ae86-558a96abeab0
+
+	measure 'Latest Real Growth 3m' = CALCULATE ( AVERAGE ( mart_retail_latest_kpis[real_growth_3m_yoy_pct] ), dim_retailer_type[retailer_type_code] = "TOTAL" )
+		formatString: 0.0
+		lineageTag: 371d534b-87a7-56a6-8dd9-4ab518018b4f
+
+	measure 'Latest Real Growth YTD' = CALCULATE ( AVERAGE ( mart_retail_latest_kpis[real_growth_ytd_pct] ), dim_retailer_type[retailer_type_code] = "TOTAL" )
+		formatString: 0.0
+		lineageTag: a009cd41-89c6-5e79-a8c9-25e36033ad55
+
+	measure 'Latest Price Inflation' = CALCULATE ( AVERAGE ( mart_retail_latest_kpis[retail_price_inflation_pct] ), dim_retailer_type[retailer_type_code] = "TOTAL" )
+		formatString: 0.0
+		lineageTag: 64754ceb-8359-5f4d-bd5c-2c5fc168c36f
+
+	measure 'Growth by Type' = IF ( SELECTEDVALUE ( dim_retailer_type[retailer_type_code] ) = "TOTAL", BLANK (), AVERAGE ( mart_retail_latest_kpis[real_growth_yoy_pct] ) )
+		formatString: 0.0
+		lineageTag: 7e6e0629-319a-5c88-b2ae-12327d7498fb
+
+	measure 'Share of Sales' = IF ( SELECTEDVALUE ( dim_retailer_type[retailer_type_code] ) = "TOTAL", BLANK (), AVERAGE ( mart_retail_latest_kpis[share_of_total_pct] ) )
+		formatString: 0.0
+		lineageTag: 8aaf2cf4-bfa3-519f-aa5a-d7bd9d11cc07
+
+	measure 'Type Growth Colour' = IF ( [Growth by Type] < 0, "#D64545", "#2E9E5B" )
+		lineageTag: 41182e93-ad5c-50f8-9d42-b39f56661114
+
+	column retailer_type_code
+		dataType: string
+		lineageTag: 99709c06-35a8-5858-ac9e-cc3ad0262dc2
+		summarizeBy: none
+		sourceColumn: retailer_type_code
+
+		annotation SummarizationSetBy = User
+
+	column latest_month
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: d469e90f-69ca-5181-af6d-9a58f6f7b372
+		summarizeBy: none
+		sourceColumn: latest_month
+
+		annotation SummarizationSetBy = User
+
+	column sales_current_rm
+		dataType: double
+		formatString: #,0
+		lineageTag: 4e48a42d-ae3b-528d-b5bd-f40bbc8d2750
+		summarizeBy: none
+		sourceColumn: sales_current_rm
+
+		annotation SummarizationSetBy = User
+
+	column real_growth_yoy_pct
+		dataType: double
+		lineageTag: d85c691a-255d-59a6-b1b4-71114381944f
+		summarizeBy: none
+		sourceColumn: real_growth_yoy_pct
+
+		annotation SummarizationSetBy = User
+
+	column real_growth_mom_sa_pct
+		dataType: double
+		lineageTag: 0bb2ba9c-f279-51e1-9376-76ecf61e03c2
+		summarizeBy: none
+		sourceColumn: real_growth_mom_sa_pct
+
+		annotation SummarizationSetBy = User
+
+	column retail_price_inflation_pct
+		dataType: double
+		lineageTag: c41507c1-6059-5c52-8cf8-6094910da755
+		summarizeBy: none
+		sourceColumn: retail_price_inflation_pct
+
+		annotation SummarizationSetBy = User
+
+	column share_of_total_pct
+		dataType: double
+		lineageTag: 95aa3639-2cf6-56eb-acfa-0edf22e7d5a8
+		summarizeBy: none
+		sourceColumn: share_of_total_pct
+
+		annotation SummarizationSetBy = User
+
+	column real_growth_3m_yoy_pct
+		dataType: double
+		lineageTag: ae26b3ba-0f00-5aca-9d92-a9524c8d88b4
+		summarizeBy: none
+		sourceColumn: real_growth_3m_yoy_pct
+
+		annotation SummarizationSetBy = User
+
+	column real_growth_ytd_pct
+		dataType: double
+		lineageTag: 9d2d1091-534b-537c-b817-d593c370b3cd
+		summarizeBy: none
+		sourceColumn: real_growth_ytd_pct
+
+		annotation SummarizationSetBy = User
+
+	partition mart_retail_latest_kpis = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents("https://raw.githubusercontent.com/Khoro2001/sa-retail-sales-dbt/main/data/marts/mart_retail_latest_kpis.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Selected = Table.SelectColumns(Promoted, {"retailer_type_code", "latest_month", "sales_current_rm", "real_growth_yoy_pct", "real_growth_mom_sa_pct", "retail_price_inflation_pct", "share_of_total_pct", "real_growth_3m_yoy_pct", "real_growth_ytd_pct"}, MissingField.UseNull),
+				    Blanks = Table.ReplaceValue(Selected, "", null, Replacer.ReplaceValue, Table.ColumnNames(Selected)),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"retailer_type_code", type text}, {"latest_month", type date}, {"sales_current_rm", type number}, {"real_growth_yoy_pct", type number}, {"real_growth_mom_sa_pct", type number}, {"retail_price_inflation_pct", type number}, {"share_of_total_pct", type number}, {"real_growth_3m_yoy_pct", type number}, {"real_growth_ytd_pct", type number}}, "en-US")
+				in
+				    Typed
+

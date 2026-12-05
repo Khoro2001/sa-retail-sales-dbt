@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: stg_statssa__retail_trade_sales
+    description: Stats SA retail trade sales, one row per series per month (long format). Blank months are dropped.
+    columns:
+      - name: series_code
+        data_tests: [not_null]
+      - name: month_end
+        description: Last day of the reference month.
+        data_tests: [not_null]
+      - name: value_rm
+        description: Sales in R million.
+        data_tests: [not_null]
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [series_code, month_end]

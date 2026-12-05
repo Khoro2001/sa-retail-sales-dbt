@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: statssa
+    description: >
+      Statistics South Africa, statistical release P6242.1 "Retail trade sales". Downloaded
+      monthly as Stats SA's own wide Excel layout (one row per series, one column per month)
+      and saved as CSV by `ingest/convert.py`.
+    meta:
+      external_location: "read_csv('../data/raw/{name}.csv', header = true, all_varchar = true)"
+    tables:
+      - name: retail_trade_sales_wide
+        description: One row per published series; metadata columns H01–H25 plus one column per month (MOmmyyyy).
+        columns:
+          - name: H03
+            description: Stats SA series code, e.g. `con_S621C` (constant prices, general dealers).
+            data_tests: [not_null, unique]
+          - name: H04
+            description: Series group (`Total` or `Type of dealer`).
+          - name: H05
+            description: Type of retailer (blank for totals).
+          - name: H15
+            description: Price basis (at current or constant prices).
+          - name: H16
+            description: Actual or seasonally adjusted values.
+          - name: H17
+            description: Unit of measure (R million).

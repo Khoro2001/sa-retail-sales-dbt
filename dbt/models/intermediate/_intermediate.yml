@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: int_retail_sales__classified
+    description: Each Stats SA series tagged with retailer type, price basis (current/constant) and adjustment (actual/seasonally adjusted).
+    columns:
+      - name: retailer_type_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('retailer_types')
+                field: retailer_type_code
+      - name: price_basis
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['current', 'constant']
+      - name: adjustment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['actual', 'seasonally_adjusted']
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [retailer_type_code, price_basis, adjustment, month_end]

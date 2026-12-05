@@ -1,0 +1,59 @@
+name: Retail sales pipeline
+
+on:
+  push:
+    branches: [main]
+    paths: ["ingest/**", "dbt/**", "requirements.txt", ".github/workflows/**"]
+  schedule:
+    - cron: "41 6 * * 4"   # every Thursday 06:41 UTC: picks up each new Stats SA release
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download latest Stats SA release
+        run: python ingest/download_statssa.py
+
+      - name: Convert to CSV source
+        run: python ingest/convert.py
+
+      - name: dbt build (models + tests)
+        working-directory: dbt
+        run: dbt build --profiles-dir .
+
+      - name: Export marts
+        run: python ingest/export_marts.py
+
+      - name: Generate dbt documentation site
+        working-directory: dbt
+        run: |
+          dbt docs generate --static --profiles-dir .
+          mkdir -p ../docs/dbt
+          cp target/static_index.html ../docs/dbt/index.html
+
+      - name: Commit refreshed data and docs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw data/marts docs/dbt
+          if git diff --cached --quiet; then echo "No changes."; else
+            git commit -m "Refresh retail sales data ($(cat data/raw/release.txt))"
+            git push
+          fi

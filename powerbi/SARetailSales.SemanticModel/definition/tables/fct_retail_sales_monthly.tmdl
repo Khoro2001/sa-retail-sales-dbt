@@ -1,0 +1,139 @@
+table fct_retail_sales_monthly
+	lineageTag: 3d6e6c7c-ef18-5e2b-9622-1a0f051a0115
+
+	measure 'Sales R bn' = DIVIDE ( SUM ( fct_retail_sales_monthly[sales_current_rm] ), 1000 )
+		formatString: 0.0
+		lineageTag: bce18516-f948-5d4e-ad84-cdab1fdc5307
+
+	measure 'Real Sales SA R bn' = DIVIDE ( SUM ( fct_retail_sales_monthly[sales_constant_sa_rm] ), 1000 )
+		formatString: 0.0
+		lineageTag: 1617e56f-b0ca-5708-9488-04540dc3b04f
+
+	measure 'Real Sales Actual R bn' = DIVIDE ( SUM ( fct_retail_sales_monthly[sales_constant_rm] ), 1000 )
+		formatString: 0.0
+		lineageTag: 62484142-09de-5502-9dfb-2130850ea01e
+
+	measure 'Real Growth YoY' = AVERAGE ( fct_retail_sales_monthly[real_growth_yoy_pct] )
+		formatString: 0.0
+		lineageTag: 92a76019-a99d-54d6-96ed-ff93816fa5d9
+
+	measure 'Retail Price Inflation' = AVERAGE ( fct_retail_sales_monthly[retail_price_inflation_pct] )
+		formatString: 0.0
+		lineageTag: 6c7fc2f6-0a1c-51bd-9399-e454884b0a9c
+
+	measure 'Growth Colour' = IF ( [Real Growth YoY] < 0, "#D64545", "#2A7F8E" )
+		lineageTag: 2f75ceed-ef20-5d04-b663-be2533b8a8b9
+
+	column retailer_type_code
+		dataType: string
+		lineageTag: 57b820c8-65b6-5495-b86f-51ef0510da38
+		summarizeBy: none
+		sourceColumn: retailer_type_code
+
+		annotation SummarizationSetBy = User
+
+	column month_end
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 72af7b8b-cb8e-5429-a555-efe85e6ba37e
+		summarizeBy: none
+		sourceColumn: month_end
+
+		annotation SummarizationSetBy = User
+
+	column sales_current_rm
+		dataType: double
+		formatString: #,0
+		lineageTag: c9bcc02d-dafc-5e7c-899b-08987c7d0e34
+		summarizeBy: none
+		sourceColumn: sales_current_rm
+
+		annotation SummarizationSetBy = User
+
+	column sales_constant_rm
+		dataType: double
+		formatString: #,0
+		lineageTag: a2770a8d-00da-52b1-bf35-3ec1a756bfc9
+		summarizeBy: none
+		sourceColumn: sales_constant_rm
+
+		annotation SummarizationSetBy = User
+
+	column sales_current_sa_rm
+		dataType: double
+		formatString: #,0
+		lineageTag: 10d0eee8-be00-538a-8633-2c39c13680c5
+		summarizeBy: none
+		sourceColumn: sales_current_sa_rm
+
+		annotation SummarizationSetBy = User
+
+	column sales_constant_sa_rm
+		dataType: double
+		formatString: #,0
+		lineageTag: ee79af9d-6ed1-51fa-842a-98bd411095dc
+		summarizeBy: none
+		sourceColumn: sales_constant_sa_rm
+
+		annotation SummarizationSetBy = User
+
+	column implied_price_index
+		dataType: double
+		lineageTag: 3f387b57-d4b8-53bd-a695-0bcdf5ffdc53
+		summarizeBy: none
+		sourceColumn: implied_price_index
+
+		annotation SummarizationSetBy = User
+
+	column real_growth_yoy_pct
+		dataType: double
+		lineageTag: 025d6bcc-2518-5fa6-a0d0-c5c23834a7fe
+		summarizeBy: none
+		sourceColumn: real_growth_yoy_pct
+
+		annotation SummarizationSetBy = User
+
+	column nominal_growth_yoy_pct
+		dataType: double
+		lineageTag: 4fea72a7-ad96-5144-857d-a4d576b6afbd
+		summarizeBy: none
+		sourceColumn: nominal_growth_yoy_pct
+
+		annotation SummarizationSetBy = User
+
+	column real_growth_mom_sa_pct
+		dataType: double
+		lineageTag: b92111f7-4a38-5bcd-a4ba-05daa91fda7c
+		summarizeBy: none
+		sourceColumn: real_growth_mom_sa_pct
+
+		annotation SummarizationSetBy = User
+
+	column retail_price_inflation_pct
+		dataType: double
+		lineageTag: fc90bd92-42f9-5c06-b9c5-98a72a7dade9
+		summarizeBy: none
+		sourceColumn: retail_price_inflation_pct
+
+		annotation SummarizationSetBy = User
+
+	column share_of_total_pct
+		dataType: double
+		lineageTag: b5fdf60d-321e-5150-92e7-9583b432ec1c
+		summarizeBy: none
+		sourceColumn: share_of_total_pct
+
+		annotation SummarizationSetBy = User
+
+	partition fct_retail_sales_monthly = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents("https://raw.githubusercontent.com/Khoro2001/sa-retail-sales-dbt/main/data/marts/fct_retail_sales_monthly.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Selected = Table.SelectColumns(Promoted, {"retailer_type_code", "month_end", "sales_current_rm", "sales_constant_rm", "sales_current_sa_rm", "sales_constant_sa_rm", "implied_price_index", "real_growth_yoy_pct", "nominal_growth_yoy_pct", "real_growth_mom_sa_pct", "retail_price_inflation_pct", "share_of_total_pct"}, MissingField.UseNull),
+				    Blanks = Table.ReplaceValue(Selected, "", null, Replacer.ReplaceValue, Table.ColumnNames(Selected)),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"retailer_type_code", type text}, {"month_end", type date}, {"sales_current_rm", type number}, {"sales_constant_rm", type number}, {"sales_current_sa_rm", type number}, {"sales_constant_sa_rm", type number}, {"implied_price_index", type number}, {"real_growth_yoy_pct", type number}, {"nominal_growth_yoy_pct", type number}, {"real_growth_mom_sa_pct", type number}, {"retail_price_inflation_pct", type number}, {"share_of_total_pct", type number}}, "en-US")
+				in
+				    Typed
+

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "cardSales",
+  "position": {
+    "x": 572,
+    "y": 16,
+    "z": 2000,
+    "width": 132,
+    "height": 64,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "mart_retail_latest_kpis"
+                    }
+                  },
+                  "Property": "Latest Sales R bn"
+                }
+              },
+              "queryRef": "mart_retail_latest_kpis.Latest Sales R bn",
+              "nativeQueryRef": "Latest Sales R bn"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Sales R bn'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

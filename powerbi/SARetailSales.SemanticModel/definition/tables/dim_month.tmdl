@@ -1,0 +1,82 @@
+table dim_month
+	lineageTag: 39fbfb19-ac14-5b21-8bd0-1018b4081dff
+
+	column month_end
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 113e488a-b964-51eb-a64e-3714673f7ec2
+		summarizeBy: none
+		sourceColumn: month_end
+
+		annotation SummarizationSetBy = User
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 677540f1-e508-5e07-8669-29c4a017a613
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = User
+
+	column quarter
+		dataType: string
+		lineageTag: 3ad8b438-be13-5b13-814e-e96d86ea6be1
+		summarizeBy: none
+		sourceColumn: quarter
+
+		annotation SummarizationSetBy = User
+
+	column month_number
+		dataType: int64
+		lineageTag: 9d0a8afd-15d5-5140-89cf-f59f961627d3
+		summarizeBy: none
+		sourceColumn: month_number
+
+		annotation SummarizationSetBy = User
+
+	column month_name
+		dataType: string
+		lineageTag: 74905e96-3501-5a93-aa01-d6c808119777
+		summarizeBy: none
+		sourceColumn: month_name
+
+		annotation SummarizationSetBy = User
+
+	column month_label
+		dataType: string
+		lineageTag: 3c051fbf-4032-5579-abf5-8293332a70de
+		summarizeBy: none
+		sourceColumn: month_label
+		sortByColumn: month_end
+
+		annotation SummarizationSetBy = User
+
+	column is_december
+		dataType: boolean
+		lineageTag: 9f44b86f-4cfd-563b-9278-15c1a57e9f8e
+		summarizeBy: none
+		sourceColumn: is_december
+
+		annotation SummarizationSetBy = User
+
+	column is_festive_season
+		dataType: boolean
+		lineageTag: 4577a675-1fb9-5fe3-8ced-7e7fddf3712c
+		summarizeBy: none
+		sourceColumn: is_festive_season
+
+		annotation SummarizationSetBy = User
+
+	partition dim_month = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents("https://raw.githubusercontent.com/Khoro2001/sa-retail-sales-dbt/main/data/marts/dim_month.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Selected = Table.SelectColumns(Promoted, {"month_end", "year", "quarter", "month_number", "month_name", "month_label", "is_december", "is_festive_season"}, MissingField.UseNull),
+				    Blanks = Table.ReplaceValue(Selected, "", null, Replacer.ReplaceValue, Table.ColumnNames(Selected)),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"month_end", type date}, {"year", Int64.Type}, {"quarter", type text}, {"month_number", Int64.Type}, {"month_name", type text}, {"month_label", type text}, {"is_december", type logical}, {"is_festive_season", type logical}}, "en-US")
+				in
+				    Typed
+

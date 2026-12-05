@@ -1,0 +1,74 @@
+version: 2
+
+models:
+  - name: dim_retailer_type
+    description: The seven Stats SA retailer types plus the all-retailers total, with short display names.
+    columns:
+      - name: retailer_type_code
+        description: Stats SA dealer code (e.g. 621C = general dealers) or TOTAL.
+        data_tests: [unique, not_null]
+
+  - name: dim_month
+    description: Calendar of month-ends covered by the data.
+    columns:
+      - name: month_end
+        data_tests: [unique, not_null]
+
+  - name: fct_retail_sales_monthly
+    description: >
+      Core fact table. One row per retailer type per month with sales at current and constant
+      prices (actual and seasonally adjusted), real and nominal growth, an implied retail price
+      index and each retailer type's share of total sales.
+    columns:
+      - name: retailer_type_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_retailer_type')
+                field: retailer_type_code
+      - name: month_end
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_month')
+                field: month_end
+      - name: sales_current_rm
+        description: Actual sales at current prices, R million.
+        data_tests: [not_null]
+      - name: sales_constant_rm
+        description: Actual sales at constant prices (volumes), R million.
+      - name: sales_current_sa_rm
+        description: Seasonally adjusted sales at current prices, R million.
+      - name: sales_constant_sa_rm
+        description: Seasonally adjusted sales at constant prices, R million.
+      - name: implied_price_index
+        description: Current ÷ constant price sales × 100. A proxy for retail price levels.
+      - name: real_growth_yoy_pct
+        description: Constant-price sales vs the same month a year earlier, %. The headline Stats SA growth measure.
+      - name: nominal_growth_yoy_pct
+        description: Current-price sales vs the same month a year earlier, %.
+      - name: real_growth_mom_sa_pct
+        description: Seasonally adjusted constant-price sales vs the previous month, %.
+      - name: retail_price_inflation_pct
+        description: Year-on-year change in the implied price index, %.
+      - name: share_of_total_pct
+        description: Retailer type's share of total current-price sales, %.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [retailer_type_code, month_end]
+
+  - name: mart_retail_latest_kpis
+    description: Headline figures for the latest month, per retailer type, including 3-month and year-to-date real growth.
+    columns:
+      - name: retailer_type_code
+        data_tests: [unique, not_null]
+
+  - name: mart_retail_annual
+    description: Complete calendar years per retailer type, with real growth and the share of sales made in December.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [retailer_type_code, year]

@@ -1,0 +1,16 @@
+relationship d55bb22f-6fc4-5c8f-8db5-937b91446336
+	fromColumn: fct_retail_sales_monthly.retailer_type_code
+	toColumn: dim_retailer_type.retailer_type_code
+
+relationship b7da87d3-4909-58f7-ab17-0a467c915937
+	fromColumn: fct_retail_sales_monthly.month_end
+	toColumn: dim_month.month_end
+
+relationship 5948abff-1bf0-573f-9c53-ac7ebe0e1663
+	fromColumn: mart_retail_latest_kpis.retailer_type_code
+	toColumn: dim_retailer_type.retailer_type_code
+
+relationship ea2b39b4-cd3b-590b-81c8-6c472b905e77
+	fromColumn: mart_retail_annual.retailer_type_code
+	toColumn: dim_retailer_type.retailer_type_code
+

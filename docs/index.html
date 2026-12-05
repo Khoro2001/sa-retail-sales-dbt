@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>South African Retail Sales | dbt analytics</title>
+<meta name="description" content="South African retail trade sales by type of retailer, modelled with dbt and DuckDB from Stats SA data.">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<style>
+  :root { --navy:#1F3A5F; --teal:#2A7F8E; --ink:#1F2933; --muted:#607080; --line:#E3E8EE; --bg:#F5F7FA;
+          --green:#2E9E5B; --red:#D64545; --amber:#E59A00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--navy); color:#fff; padding:22px 32px 18px; display:flex; justify-content:space-between; align-items:end; flex-wrap:wrap; gap:10px; }
+  header h1 { margin:0; font-size:24px; font-weight:600; }
+  header p { margin:6px 0 0; color:#C9D6E6; font-size:14px; }
+  header a.btn { color:#fff; border:1px solid #8FA8C6; border-radius:999px; padding:7px 14px; font-size:13px; text-decoration:none; }
+  header a.btn:hover { background:#2B4C75; }
+  main { max-width:1280px; margin:0 auto; padding:20px 24px 40px; }
+  .kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:16px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .kpi .label { font-size:12px; color:var(--muted); }
+  .kpi .value { font-size:26px; font-weight:600; margin-top:4px; }
+  .kpi .note { font-size:12px; color:var(--muted); margin-top:4px; }
+  .pos { color:var(--green); } .neg { color:var(--red); }
+  .toolbar { display:flex; gap:8px; align-items:center; margin:4px 0 12px; flex-wrap:wrap; font-size:13px; color:var(--muted); }
+  .toolbar button, .toolbar select { font:inherit; font-size:13px; padding:6px 12px; border:1px solid #C9D3DD; background:#fff; border-radius:999px; cursor:pointer; color:var(--ink); }
+  .toolbar button.active { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .card h2 { margin:0 0 4px; font-size:15px; font-weight:600; color:var(--navy); }
+  .card .sub { font-size:12px; color:var(--muted); margin-bottom:10px; }
+  .chartbox { position:relative; height:290px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { text-align:right; color:var(--muted); font-weight:600; padding:6px 8px; border-bottom:2px solid var(--line); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:right; }
+  .heat { overflow-x:auto; }
+  .flow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; }
+  .flow span { background:#EEF3F7; border:1px solid #D5DFEA; border-radius:8px; padding:8px 12px; }
+  .flow b { color:var(--muted); }
+  footer { max-width:1280px; margin:0 auto; padding:0 24px 40px; font-size:13px; color:var(--muted); line-height:1.6; }
+  footer a { color:var(--teal); }
+  #error { display:none; background:#FBE4E4; color:#9B2C2C; padding:12px 16px; border-radius:8px; margin-bottom:16px; }
+  @media (max-width:1000px) { .kpis { grid-template-columns:repeat(2,1fr); } .grid2 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>South African Retail Sales</h1>
+    <p>Stats SA retail trade sales by type of retailer, modelled with dbt and DuckDB. <span id="refreshed"></span></p>
+  </div>
+  <a class="btn" href="dbt/index.html">Explore the dbt models &amp; lineage →</a>
+</header>
+<main>
+  <div id="error"></div>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card" style="margin-bottom:12px">
+    <h2>How the data is built</h2>
+    <div class="flow">
+      <span>Stats SA release P6242.1<br><small>wide Excel, 32 series</small></span><b>→</b>
+      <span>stg_statssa__retail_trade_sales<br><small>unpivot to long</small></span><b>→</b>
+      <span>int_retail_sales__classified<br><small>retailer type, price basis, adjustment</small></span><b>→</b>
+      <span>fct_retail_sales_monthly<br><small>growth, prices, shares</small></span><b>→</b>
+      <span>mart_retail_latest_kpis · mart_retail_annual</span>
+    </div>
+    <div class="sub" style="margin:10px 0 0">27 automated dbt tests run on every refresh, including a check that the seven retailer types add up to the published total.</div>
+  </section>
+
+  <div class="toolbar">Period:
+    <button data-y="3">3 years</button><button data-y="5" class="active">5 years</button>
+    <button data-y="10">10 years</button><button data-y="99">All</button>
+    <span style="margin-left:12px">Retailer type:</span><select id="type"></select>
+  </div>
+
+  <section class="grid2">
+    <div class="card"><h2>Real sales growth</h2><div class="sub" id="gSub">Year-on-year % change in sales at constant prices</div><div class="chartbox"><canvas id="cGrowth"></canvas></div></div>
+    <div class="card"><h2>Sales trend</h2><div class="sub">Monthly sales at constant prices, R billion: actual vs seasonally adjusted</div><div class="chartbox"><canvas id="cTrend"></canvas></div></div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2>Growth by retailer type</h2><div class="sub" id="typeSub">Real growth, latest month vs same month last year (%)</div><div class="chartbox"><canvas id="cTypes"></canvas></div></div>
+    <div class="card"><h2>Where South Africans spend</h2><div class="sub">Share of total retail sales, latest month (current prices)</div><div class="chartbox"><canvas id="cShare"></canvas></div></div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2>Retail price inflation</h2><div class="sub">Year-on-year change in the implied retail price index (current ÷ constant prices)</div><div class="chartbox"><canvas id="cPrice"></canvas></div></div>
+    <div class="card"><h2>Festive-season dependence</h2><div class="sub" id="decSub">Share of the year's sales made in December</div><div class="chartbox"><canvas id="cDec"></canvas></div></div>
+  </section>
+  <section class="card">
+    <h2>Annual real growth by retailer type (%)</h2>
+    <div class="sub">Complete calendar years. Green = growth, red = decline.</div>
+    <div class="heat" id="heat"></div>
+  </section>
+</main>
+<footer>
+  <p>Data: <a href="https://www.statssa.gov.za/?page_id=1854&PPN=P6242.1">Statistics South Africa, P6242.1 Retail trade sales</a>, downloaded and rebuilt automatically every week.
+  Retailer-type detail starts in 2005; totals start in 2002. Code and dbt project: <a href="https://github.com/Khoro2001/sa-retail-sales-dbt">github.com/Khoro2001/sa-retail-sales-dbt</a>.
+  An independent portfolio project by Khoro2001, not affiliated with Stats SA.</p>
+</footer>
+<script>
+const BASE = new URLSearchParams(location.search).get("data") || "https://raw.githubusercontent.com/Khoro2001/sa-retail-sales-dbt/main/data/marts/";
+const C = { navy:"#1F3A5F", teal:"#2A7F8E", red:"#D64545", green:"#2E9E5B", amber:"#E59A00", grey:"#9AA5B1" };
+const PALETTE = ["#1F3A5F", "#2A7F8E", "#E59A00", "#5B8DB8", "#2E9E5B", "#B5654A", "#8E6BB5"];
+const load = n => new Promise((res, rej) => Papa.parse(BASE + n, { download:true, header:true, dynamicTyping:true, skipEmptyLines:true, complete:r => res(r.data), error:rej }));
+let fct = [], kpi = [], annual = [], types = [], years = 5, sel = "TOTAL", charts = {};
+const name = code => (types.find(t => t.retailer_type_code === code) || {}).short_name || code;
+const mlabel = d => new Date(d).toLocaleDateString("en-ZA", { month:"short", year:"numeric" });
+const cls = v => v == null ? "" : v >= 0 ? "pos" : "neg";
+const pct = (v, d = 1) => v == null ? "–" : (v > 0 ? "+" : "") + v.toFixed(d) + "%";
+function cutoff() { const d = new Date(); d.setFullYear(d.getFullYear() - years); return d.toISOString().slice(0, 10); }
+
+function renderSeries() {
+  const rows = fct.filter(r => r.retailer_type_code === sel && r.month_end >= cutoff()).sort((a, b) => a.month_end < b.month_end ? -1 : 1);
+  const labels = rows.map(r => mlabel(r.month_end));
+  gSub.textContent = `Year-on-year % change in sales at constant prices: ${name(sel)}`;
+  charts.growth.data.labels = labels;
+  charts.growth.data.datasets[0].data = rows.map(r => r.real_growth_yoy_pct);
+  charts.growth.data.datasets[0].backgroundColor = rows.map(r => r.real_growth_yoy_pct < 0 ? C.red : C.teal);
+  charts.growth.update();
+  charts.trend.data.labels = labels;
+  charts.trend.data.datasets[0].data = rows.map(r => r.sales_constant_rm / 1000);
+  charts.trend.data.datasets[1].data = rows.map(r => r.sales_constant_sa_rm == null ? null : r.sales_constant_sa_rm / 1000);
+  charts.trend.update();
+  charts.price.data.labels = labels;
+  charts.price.data.datasets[0].data = rows.map(r => r.retail_price_inflation_pct);
+  charts.price.update();
+}
+
+function renderStatic() {
+  const t = kpi.find(r => r.retailer_type_code === "TOTAL");
+  const m = mlabel(t.latest_month);
+  kpis.innerHTML = [
+    ["Retail sales, " + m, "R" + (t.sales_current_rm / 1000).toFixed(1) + " bn", "current prices"],
+    ["Real growth (y/y)", `<span class="${cls(t.real_growth_yoy_pct)}">${pct(t.real_growth_yoy_pct)}</span>`, "vs " + mlabel(new Date(new Date(t.latest_month).setFullYear(new Date(t.latest_month).getFullYear() - 1)))],
+    ["Real growth, last 3 months", `<span class="${cls(t.real_growth_3m_yoy_pct)}">${pct(t.real_growth_3m_yoy_pct)}</span>`, "vs same 3 months last year"],
+    ["Real growth, year to date", `<span class="${cls(t.real_growth_ytd_pct)}">${pct(t.real_growth_ytd_pct)}</span>`, "Jan–" + new Date(t.latest_month).toLocaleDateString("en-ZA", { month:"short" })],
+    ["Retail price inflation", pct(t.retail_price_inflation_pct), "implied, year on year"],
+  ].map(([l, v, n]) => `<div class="kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="note">${n}</div></div>`).join("");
+
+  const parts = kpi.filter(r => r.retailer_type_code !== "TOTAL").sort((a, b) => b.real_growth_yoy_pct - a.real_growth_yoy_pct);
+  typeSub.textContent = `Real growth, ${m} vs same month last year (%)`;
+  new Chart(cTypes, { type:"bar", data:{ labels:parts.map(r => name(r.retailer_type_code)),
+    datasets:[{ data:parts.map(r => r.real_growth_yoy_pct), backgroundColor:parts.map(r => r.real_growth_yoy_pct < 0 ? C.red : C.green) }] },
+    options:{ indexAxis:"y", maintainAspectRatio:false, plugins:{ legend:{ display:false } } } });
+  const share = [...parts].sort((a, b) => b.share_of_total_pct - a.share_of_total_pct);
+  new Chart(cShare, { type:"doughnut", data:{ labels:share.map(r => name(r.retailer_type_code)),
+    datasets:[{ data:share.map(r => r.share_of_total_pct), backgroundColor:PALETTE }] },
+    options:{ maintainAspectRatio:false, cutout:"55%", plugins:{ legend:{ position:"right", labels:{ boxWidth:12 } },
+      tooltip:{ callbacks:{ label:c => ` ${c.label}: ${c.parsed.toFixed(1)}%` } } } } });
+
+  const lastYear = Math.max(...annual.map(r => r.year));
+  const dec = annual.filter(r => r.year === lastYear && r.retailer_type_code !== "TOTAL").sort((a, b) => b.december_share_pct - a.december_share_pct);
+  decSub.textContent = `Share of ${lastYear} sales made in December (an average month would be 8.3%)`;
+  new Chart(cDec, { type:"bar", data:{ labels:dec.map(r => name(r.retailer_type_code)),
+    datasets:[{ data:dec.map(r => r.december_share_pct), backgroundColor:C.amber }] },
+    options:{ indexAxis:"y", maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ min:0 } } } });
+
+  const yrs = [...new Set(annual.map(r => r.year))].filter(y => y >= lastYear - 9).sort();
+  const order = types.slice().sort((a, b) => a.sort_order - b.sort_order).map(t => t.retailer_type_code);
+  const shade = v => v == null ? "#fff" : v >= 0 ? `rgba(46,158,91,${Math.min(Math.abs(v) / 12, 1) * .55 + .08})` : `rgba(214,69,69,${Math.min(Math.abs(v) / 12, 1) * .55 + .08})`;
+  heat.innerHTML = `<table><thead><tr><th>Retailer type</th>${yrs.map(y => `<th>${y}</th>`).join("")}</tr></thead><tbody>${order.map(code =>
+    `<tr><td>${name(code)}</td>${yrs.map(y => { const r = annual.find(a => a.retailer_type_code === code && a.year === y);
+      const v = r ? r.real_growth_pct : null; return `<td style="background:${shade(v)}">${v == null ? "–" : v.toFixed(1)}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+async function init() {
+  try { [fct, kpi, annual, types] = await Promise.all(["fct_retail_sales_monthly.csv", "mart_retail_latest_kpis.csv", "mart_retail_annual.csv", "dim_retailer_type.csv"].map(load)); }
+  catch (e) { error.style.display = "block"; error.textContent = "Could not load the data: " + e; return; }
+  fetch(BASE + "run_metadata.json").then(r => r.json()).then(m => {
+    refreshed.textContent = "Data refreshed " + new Date(m.refreshed_at_utc).toLocaleDateString("en-ZA", { day:"numeric", month:"long", year:"numeric" }) + ".";
+  }).catch(() => {});
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  types.slice().sort((a, b) => a.sort_order - b.sort_order).forEach(t => type.add(new Option(t.short_name === "Total" ? "All retailers" : t.short_name, t.retailer_type_code)));
+  charts.growth = new Chart(cGrowth, { type:"bar", data:{ labels:[], datasets:[{ label:"Real growth y/y %", data:[] }] },
+    options:{ maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ maxTicksLimit:10 } } } } });
+  charts.trend = new Chart(cTrend, { type:"line", data:{ labels:[], datasets:[
+    { label:"Actual", data:[], borderColor:C.grey, borderWidth:1.5, pointRadius:0 },
+    { label:"Seasonally adjusted", data:[], borderColor:C.navy, borderWidth:2.5, pointRadius:0 } ] },
+    options:{ maintainAspectRatio:false, interaction:{ mode:"index", intersect:false }, plugins:{ legend:{ position:"bottom" } }, scales:{ x:{ ticks:{ maxTicksLimit:10 } } } } });
+  charts.price = new Chart(cPrice, { type:"line", data:{ labels:[], datasets:[{ label:"Retail price inflation %", data:[], borderColor:C.red, borderWidth:2, pointRadius:0, tension:.2 }] },
+    options:{ maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ maxTicksLimit:10 } } } } });
+  renderStatic(); renderSeries();
+  document.querySelectorAll(".toolbar button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".toolbar button").forEach(x => x.classList.toggle("active", x === b)); years = +b.dataset.y; renderSeries(); }));
+  type.addEventListener("change", () => { sel = type.value; renderSeries(); });
+}
+init();
+</script>
+</body>
+</html>

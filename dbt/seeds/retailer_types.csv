@@ -1,0 +1,9 @@
+retailer_type_code,retailer_type,short_name,sort_order
+TOTAL,All retailers,Total,0
+621C,General dealers,General dealers,1
+6220,"Retailers of food, beverages and tobacco in specialised stores",Specialised food & beverages,2
+6231,"Retailers in pharmaceutical and medical goods, cosmetics and toiletries",Pharmacy & cosmetics,3
+6232,"Retailers in textiles, clothing, footwear and leather goods",Clothing & footwear,4
+6233,"Retailers in household furniture, appliances and equipment",Furniture & appliances,5
+6234,"Retailers in hardware, paint and glass",Hardware & paint,6
+6239,All other retailers,All other retailers,7

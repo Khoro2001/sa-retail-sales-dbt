@@ -1,0 +1,78 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "barDecember",
+  "position": {
+    "x": 20,
+    "y": 412,
+    "z": 3000,
+    "width": 1240,
+    "height": 288,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_retailer_type"
+                    }
+                  },
+                  "Property": "short_name"
+                }
+              },
+              "queryRef": "dim_retailer_type.short_name",
+              "nativeQueryRef": "short_name"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "mart_retail_annual"
+                    }
+                  },
+                  "Property": "December Share Latest Year"
+                }
+              },
+              "queryRef": "mart_retail_annual.December Share Latest Year",
+              "nativeQueryRef": "December Share Latest Year"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Share of the latest full year''s sales made in December (%); an average month is 8.3%'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

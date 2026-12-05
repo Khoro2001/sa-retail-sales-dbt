@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "SARetailSales"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "45bc5139-007f-59bc-8062-d5c7995ef31b"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "donutShare",
+  "position": {
+    "x": 660,
+    "y": 20,
+    "z": 1000,
+    "width": 600,
+    "height": 680,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "donutChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_retailer_type"
+                    }
+                  },
+                  "Property": "short_name"
+                }
+              },
+              "queryRef": "dim_retailer_type.short_name",
+              "nativeQueryRef": "short_name"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "mart_retail_latest_kpis"
+                    }
+                  },
+                  "Property": "Share of Sales"
+                }
+              },
+              "queryRef": "mart_retail_latest_kpis.Share of Sales",
+              "nativeQueryRef": "Share of Sales"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Share of total retail sales, latest month (%)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

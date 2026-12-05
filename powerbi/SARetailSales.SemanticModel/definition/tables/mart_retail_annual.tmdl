@@ -1,0 +1,82 @@
+table mart_retail_annual
+	lineageTag: b3dcdd72-bac6-586f-b9de-9df62f614af8
+
+	measure 'Annual Real Growth' = AVERAGE ( mart_retail_annual[real_growth_pct] )
+		formatString: 0.0
+		lineageTag: 198ce5f4-95c3-565f-87e0-625c8a8b3f6c
+
+	measure 'December Share Latest Year' = IF ( SELECTEDVALUE ( dim_retailer_type[retailer_type_code] ) = "TOTAL", BLANK (), CALCULATE ( AVERAGE ( mart_retail_annual[december_share_pct] ), mart_retail_annual[year] = CALCULATE ( MAX ( mart_retail_annual[year] ), ALL ( mart_retail_annual ) ) ) )
+		formatString: 0.0
+		lineageTag: e9365174-4fb0-5f86-b6f3-71f491ee3f53
+
+	column retailer_type_code
+		dataType: string
+		lineageTag: 18976c24-95a0-53aa-aaaf-32648569ec92
+		summarizeBy: none
+		sourceColumn: retailer_type_code
+
+		annotation SummarizationSetBy = User
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: e2eeb817-5612-53df-a6d8-1a5429664ee3
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = User
+
+	column sales_current_rm
+		dataType: double
+		formatString: #,0
+		lineageTag: b6e208dc-c496-54f0-97c8-751bf4571bc6
+		summarizeBy: none
+		sourceColumn: sales_current_rm
+
+		annotation SummarizationSetBy = User
+
+	column sales_constant_rm
+		dataType: double
+		formatString: #,0
+		lineageTag: 7070de35-56ea-589b-a211-1aa193a717ab
+		summarizeBy: none
+		sourceColumn: sales_constant_rm
+
+		annotation SummarizationSetBy = User
+
+	column real_growth_pct
+		dataType: double
+		lineageTag: ab151ca0-a86c-5f17-9d67-769c66bd65e4
+		summarizeBy: none
+		sourceColumn: real_growth_pct
+
+		annotation SummarizationSetBy = User
+
+	column nominal_growth_pct
+		dataType: double
+		lineageTag: e34c1b00-12df-5385-abf6-d7877710ea29
+		summarizeBy: none
+		sourceColumn: nominal_growth_pct
+
+		annotation SummarizationSetBy = User
+
+	column december_share_pct
+		dataType: double
+		lineageTag: bbf5ae35-d399-565a-9600-f713f713be33
+		summarizeBy: none
+		sourceColumn: december_share_pct
+
+		annotation SummarizationSetBy = User
+
+	partition mart_retail_annual = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents("https://raw.githubusercontent.com/Khoro2001/sa-retail-sales-dbt/main/data/marts/mart_retail_annual.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Selected = Table.SelectColumns(Promoted, {"retailer_type_code", "year", "sales_current_rm", "sales_constant_rm", "real_growth_pct", "nominal_growth_pct", "december_share_pct"}, MissingField.UseNull),
+				    Blanks = Table.ReplaceValue(Selected, "", null, Replacer.ReplaceValue, Table.ColumnNames(Selected)),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"retailer_type_code", type text}, {"year", Int64.Type}, {"sales_current_rm", type number}, {"sales_constant_rm", type number}, {"real_growth_pct", type number}, {"nominal_growth_pct", type number}, {"december_share_pct", type number}}, "en-US")
+				in
+				    Typed
+

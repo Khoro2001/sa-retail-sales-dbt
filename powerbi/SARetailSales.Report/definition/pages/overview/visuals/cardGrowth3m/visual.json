@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "cardGrowth3m",
+  "position": {
+    "x": 852,
+    "y": 16,
+    "z": 4000,
+    "width": 132,
+    "height": 64,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "mart_retail_latest_kpis"
+                    }
+                  },
+                  "Property": "Latest Real Growth 3m"
+                }
+              },
+              "queryRef": "mart_retail_latest_kpis.Latest Real Growth 3m",
+              "nativeQueryRef": "Latest Real Growth 3m"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'3-month %'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
