@@ -117,6 +117,21 @@ and period.
 
 ![Full dashboard](docs/images/dashboard_full.png)
 
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| Data source | Statistics South Africa retail trade sales release (P6242.1) |
+| Ingestion | Python 3.12 (pandas, requests) |
+| Transformation | dbt-core with dbt-duckdb: staging, intermediate and mart models, seeds, generic and singular tests |
+| Warehouse | DuckDB |
+| Documentation | dbt docs (static site with lineage graph) |
+| Automation | GitHub Actions (weekly scheduled run: ingest, build, test, export) |
+| Dashboard | HTML, CSS and JavaScript with Chart.js and PapaParse, hosted on GitHub Pages |
+| BI | Power BI Project (PBIP): TMDL semantic model, PBIR report, DAX measures |
+
+---
+
 ## 📁 Project structure
 
 ```
