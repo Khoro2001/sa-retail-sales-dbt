@@ -1,11 +1,11 @@
 {
-  "refreshed_at_utc": "2026-12-05T12:36:10+00:00",
-  "statssa_release": "202609",
-  "latest_month": "2026-09-30",
+  "refreshed_at_utc": "2026-12-10T23:29:58+00:00",
+  "statssa_release": "202610",
+  "latest_month": "2026-10-31",
   "rows": {
     "dim_retailer_type": 8,
-    "dim_month": 297,
-    "fct_retail_sales_monthly": 2124,
+    "dim_month": 298,
+    "fct_retail_sales_monthly": 2132,
     "mart_retail_latest_kpis": 8,
     "mart_retail_annual": 171
   }

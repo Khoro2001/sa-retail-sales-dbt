@@ -296,3 +296,4 @@ month_end,year,quarter,month_number,month_name,month_label,is_december,is_festiv
 2026-07-31,2026,Q3,7,Jul,Jul 2026,false,false
 2026-08-31,2026,Q3,8,Aug,Aug 2026,false,false
 2026-09-30,2026,Q3,9,Sep,Sep 2026,false,false
+2026-10-31,2026,Q4,10,Oct,Oct 2026,false,false
